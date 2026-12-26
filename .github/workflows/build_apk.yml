@@ -1,0 +1,111 @@
+nmidonam01, [Dec 27, 2026 at 02:46]
+name: Build Smart Auditor Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.27.4'
+          cache: true
+
+      - name: Create Clean Flutter Project Structure
+        run: |
+          mkdir -p smart_auditor
+          cd smart_auditor
+          flutter create . --project-name smart_auditor --org com.smartauditor --platforms=android
+
+      - name: Fetch Vazirmatn Persian Font
+        run: |
+          mkdir -p smart_auditor/assets/fonts
+          curl -fsSL "https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Regular.ttf" -o smart_auditor/assets/fonts/Vazirmatn-Regular.ttf
+          curl -fsSL "https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Medium.ttf" -o smart_auditor/assets/fonts/Vazirmatn-Medium.ttf
+          curl -fsSL "https://github.com/rastikerdar/vazirmatn/raw/master/fonts/ttf/Vazirmatn-Bold.ttf" -o smart_auditor/assets/fonts/Vazirmatn-Bold.ttf
+
+      - name: Write pubspec.yaml
+        run: |
+          cat << 'EOF' > smart_auditor/pubspec.yaml
+          name: smart_auditor
+          description: "حسابرس هوشمند - Smart Auditor"
+          publish_to: "none"
+          version: 1.0.0+1
+
+          environment:
+            sdk: ">=3.4.0 <4.0.0"
+
+          dependencies:
+            flutter:
+              sdk: flutter
+            flutter_localizations:
+              sdk: flutter
+            shared_preferences: ^2.3.5
+            intl: ^0.19.0
+            crypto: ^3.0.6
+
+          dev_dependencies:
+            flutter_test:
+              sdk: flutter
+            flutter_lints: ^5.0.0
+
+          flutter:
+            uses-material-design: true
+            fonts:
+              - family: Vazirmatn
+                fonts:
+                  - asset: assets/fonts/Vazirmatn-Regular.ttf
+                    weight: 400
+                  - asset: assets/fonts/Vazirmatn-Medium.ttf
+                    weight: 500
+                  - asset: assets/fonts/Vazirmatn-Bold.ttf
+                    weight: 700
+          EOF
+
+      - name: Write Complete App Source Code
+        run: |
+          cat << 'EOF' > smart_auditor/lib/main.dart
+          import 'dart:convert';
+          import 'package:crypto/crypto.dart';
+          import 'package:flutter/material.dart';
+          import 'package:flutter_localizations/flutter_localizations.dart';
+          import 'package:intl/intl.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+
+          void main() async {
+            WidgetsFlutterBinding.ensureInitialized();
+            final state = AppState();
+            await state.load();
+            runApp(SmartAuditorApp(state: state));
+          }
+
+          class BlackGoldTheme {
+            static const Color obsidian = Color(0xFF0D0D0F);
+            static const Color charcoal = Color(0xFF1A1A1E);
+            static const Color hairline = Color(0xFF2C2C32);
+            static const Color gold = Color(0xFFD4AF37);
+            static const Color champagne = Color(0xFFF3E5AB);
+            static const Color emeraldIncome = Color(0xFF2ECC71);
+            static const Color coralExpense = Color(0xFFE74C3C);
+            static const Color primaryText = Color(0xFFF5F5F7);
+            static const Color secondaryText = Color(0xFFA1A1AA);
+
+            static ThemeData build({required bool isPersian}) {
